@@ -1,8 +1,51 @@
-# VRMiniGameServer
-## Description
-Platform where you can find various virtual reality games directly from your browser, without installation or downloading.
+# VR MiniGames Server
 
-## Purpose
-Create a portfolio that demonstrates my technical capabilities.
+Modern TypeScript **GraphQL API** powering the [VR MiniGames Client](https://github.com/vladern/VRMiniGamesClient) — upgraded from legacy Apollo v2 / Node 14 / Mongoose 5 to **TypeScript 5.8 (ESM)**, **GraphQL Yoga v5**, **Vitest**, and zero-config **Vercel Serverless** deployment.
 
-## Development techniques that will be used
+## Client–Server Architecture
+
+```mermaid
+flowchart LR
+  subgraph Client["VRMiniGamesClient (Angular 19 + Signals)"]
+    Hub["Arcade Hub & Auth"]
+    Tetris["Neon Tetris Engine"]
+    Pong["Cyber Pong Engine (1P AI / 2P)"]
+    Gateway["GraphQL Gateway (with Offline Fallback)"]
+    Hub --> Gateway
+    Tetris --> Gateway
+    Pong --> Gateway
+  end
+
+  subgraph Server["VRMiniGameServer (GraphQL Yoga v5)"]
+    Endpoint["POST /graphql · GET /health"]
+    Resolvers["Schema & Resolvers (JWT + Validation)"]
+    Store["Repository Layer (Seeded In-Memory Store)"]
+    Endpoint --> Resolvers --> Store
+  end
+
+  Gateway -- "HTTPS JSON / GraphQL" --> Endpoint
+```
+
+## Features
+
+- **GraphQL API (`/graphql` + GraphiQL Playground):**
+  - `health`, `games`, `categories`
+  - `register`, `login` (bcrypt + JWT; demo account: `demo@vrmg.dev` / `demo1234`)
+  - `leaderboard(gameId, limit)` & `submitScore`
+  - `rooms(gameId)`, `createRoom`, `joinRoom`, `updateRoomScore`
+- **Dual Runtime:** Runs identically on local Node.js (`src/server.ts`) and Vercel Serverless Functions (`api/graphql.ts`).
+- **Automated Tests:** Full Vitest integration suite against the executable GraphQL schema.
+
+## Local Development
+
+```bash
+npm install
+npm run dev       # http://localhost:3333/graphql
+npm run typecheck # Strict TypeScript check
+npm test          # Vitest integration suite
+npm run build     # Compile to dist/
+```
+
+## Deployment (Vercel)
+
+Configured via `vercel.json` (`/graphql` → `api/graphql.ts`, `/health` → `api/health.ts`). Import the repository in Vercel with default settings (zero external database required to demo).
