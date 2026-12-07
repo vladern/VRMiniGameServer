@@ -157,4 +157,26 @@ describe('VR MiniGames GraphQL Server', () => {
     );
     expect(closed.data?.closeRoom).toBe(true);
   });
+
+  it('joins rooms using short codes without ROOM- prefix and handles matching host/guest names', async () => {
+    const yoga = buildYogaServer(new InMemoryStore());
+    const created = await runGraphQL(
+      yoga,
+      `mutation { createRoom(gameId: "neon-tetris", hostName: "GuestPlayer") { id } }`
+    );
+    const fullId = (created.data?.createRoom as { id: string }).id;
+    const shortCode = fullId.replace(/^ROOM-/, '').toLowerCase();
+
+    const joined = await runGraphQL(
+      yoga,
+      `mutation($roomId: ID!) { joinRoom(roomId: $roomId, guestName: "GuestPlayer") { id status guestName } }`,
+      { roomId: shortCode }
+    );
+    expect(joined.errors).toBeUndefined();
+    expect(joined.data?.joinRoom).toMatchObject({
+      id: fullId,
+      status: 'PLAYING',
+      guestName: 'GuestPlayer (P2)',
+    });
+  });
 });

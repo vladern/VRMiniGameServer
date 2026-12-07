@@ -149,9 +149,17 @@ export class InMemoryStore {
     return [...filtered].reverse();
   }
 
+  private normalizeRoomId(roomId: string): string {
+    const clean = roomId.trim().toUpperCase();
+    return clean && !clean.includes('-') ? `ROOM-${clean}` : clean;
+  }
+
   getRoom(roomId: string): MatchRoom | undefined {
-    const normalized = roomId.trim().toUpperCase();
-    return this.rooms.find((r) => r.id.toUpperCase() === normalized);
+    const clean = roomId.trim().toUpperCase();
+    const withPrefix = this.normalizeRoomId(roomId);
+    return this.rooms.find(
+      (r) => r.id.toUpperCase() === clean || r.id.toUpperCase() === withPrefix
+    );
   }
 
   createRoom(gameId: string, hostName: string): MatchRoom {
@@ -183,7 +191,9 @@ export class InMemoryStore {
     if (room.status === 'FINISHED') {
       throw new Error(`Room ${room.id} is already finished`);
     }
-    const cleanGuest = guestName.trim().slice(0, 32) || 'Guest';
+    const rawGuest = guestName.trim().slice(0, 32) || 'Guest';
+    const cleanGuest =
+      rawGuest.toLowerCase() === room.hostName.toLowerCase() ? `${rawGuest} (P2)` : rawGuest;
     if (room.guestName && room.guestName.toLowerCase() !== cleanGuest.toLowerCase()) {
       throw new Error(`Room ${room.id} is already full`);
     }
@@ -252,8 +262,11 @@ export class InMemoryStore {
   }
 
   closeRoom(roomId: string): boolean {
-    const normalized = roomId.trim().toUpperCase();
-    const idx = this.rooms.findIndex((r) => r.id.toUpperCase() === normalized);
+    const clean = roomId.trim().toUpperCase();
+    const withPrefix = this.normalizeRoomId(roomId);
+    const idx = this.rooms.findIndex(
+      (r) => r.id.toUpperCase() === clean || r.id.toUpperCase() === withPrefix
+    );
     if (idx === -1) return false;
     this.rooms.splice(idx, 1);
     return true;
