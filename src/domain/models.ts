@@ -18,7 +18,7 @@ export interface Category {
 export interface User {
   id: string;
   username: string;
-  email: string;
+  email?: string;
   passwordHash: string;
   createdAt: string;
 }
@@ -26,7 +26,7 @@ export interface User {
 export interface PublicUser {
   id: string;
   username: string;
-  email: string;
+  email?: string | null;
 }
 
 export interface ScoreEntry {
@@ -48,5 +48,10 @@ export interface MatchRoom {
   status: RoomStatus;
   hostScore: number;
   guestScore: number;
+  hostState: string | null;
+  guestState: string | null;
+  hostSignal: string | null;
+  guestSignal: string | null;
   createdAt: string;
+  updatedAt: string;
 }

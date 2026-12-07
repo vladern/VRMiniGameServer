@@ -28,27 +28,45 @@ describe('VR MiniGames GraphQL Server', () => {
     expect(games.map((g) => g.id)).toEqual(['neon-tetris', 'cyber-pong']);
   });
 
-  it('registers a new player and logs them in with JWT', async () => {
+  it('registers a new player with simple username/password, rejects duplicate usernames, and logs in', async () => {
     const yoga = buildYogaServer(new InMemoryStore());
     const reg = await runGraphQL(
       yoga,
       `mutation($input: RegisterInput!) {
         register(input: $input) { token user { username email } }
       }`,
-      { input: { username: 'PlayerTwo', email: 'p2@vrmg.dev', password: 'secret123' } }
+      { input: { username: 'PlayerTwo', password: '12' } }
     );
 
     expect(reg.errors).toBeUndefined();
-    const regPayload = reg.data?.register as { token: string; user: { username: string; email: string } };
+    const regPayload = reg.data?.register as { token: string; user: { username: string; email: string | null } };
     expect(regPayload.token.length).toBeGreaterThan(20);
     expect(regPayload.user.username).toBe('PlayerTwo');
+
+    const dup = await runGraphQL(
+      yoga,
+      `mutation($input: RegisterInput!) {
+        register(input: $input) { token user { username } }
+      }`,
+      { input: { username: 'playertwo', password: 'abc' } }
+    );
+    expect(dup.errors?.[0]?.message).toBe('Username already exists.');
+
+    const badLogin = await runGraphQL(
+      yoga,
+      `mutation($input: LoginInput!) {
+        login(input: $input) { token user { username } }
+      }`,
+      { input: { username: 'PlayerTwo', password: 'wrong' } }
+    );
+    expect(badLogin.errors?.[0]?.message).toBe('Invalid username or password.');
 
     const login = await runGraphQL(
       yoga,
       `mutation($input: LoginInput!) {
         login(input: $input) { token user { username } }
       }`,
-      { input: { email: 'p2@vrmg.dev', password: 'secret123' } }
+      { input: { username: 'PlayerTwo', password: '12' } }
     );
     expect(login.errors).toBeUndefined();
     expect((login.data?.login as { user: { username: string } }).user.username).toBe('PlayerTwo');
@@ -74,7 +92,7 @@ describe('VR MiniGames GraphQL Server', () => {
     expect(entries[0]).toMatchObject({ playerName: 'GrandMaster', score: 9999 });
   });
 
-  it('creates, joins, and updates a multiplayer match room', async () => {
+  it('creates, joins, syncs state/signals, queries, and closes a multiplayer match room', async () => {
     const yoga = buildYogaServer(new InMemoryStore());
     const created = await runGraphQL(
       yoga,
@@ -96,5 +114,47 @@ describe('VR MiniGames GraphQL Server', () => {
       { roomId: room.id }
     );
     expect(updated.data?.updateRoomScore).toMatchObject({ hostScore: 5, guestScore: 0 });
+
+    const synced = await runGraphQL(
+      yoga,
+      `mutation($roomId: ID!) {
+        syncRoomState(roomId: $roomId, role: "guest", stateJson: "{\\"paddleX\\":0.4}", score: 3) {
+          guestState guestScore
+        }
+      }`,
+      { roomId: room.id }
+    );
+    expect(synced.data?.syncRoomState).toMatchObject({ guestState: '{"paddleX":0.4}', guestScore: 3 });
+
+    const signaled = await runGraphQL(
+      yoga,
+      `mutation($roomId: ID!) {
+        postRoomSignal(roomId: $roomId, role: "host", signalJson: "{\\"sdp\\":\\"offer\\"}") {
+          hostSignal
+        }
+      }`,
+      { roomId: room.id }
+    );
+    expect(signaled.data?.postRoomSignal).toMatchObject({ hostSignal: '{"sdp":"offer"}' });
+
+    const fetched = await runGraphQL(
+      yoga,
+      `query($roomId: ID!) { room(roomId: $roomId) { id hostName guestName hostSignal guestState } }`,
+      { roomId: room.id }
+    );
+    expect(fetched.data?.room).toMatchObject({
+      id: room.id,
+      hostName: 'Alice',
+      guestName: 'Bob',
+      hostSignal: '{"sdp":"offer"}',
+      guestState: '{"paddleX":0.4}',
+    });
+
+    const closed = await runGraphQL(
+      yoga,
+      `mutation($roomId: ID!) { closeRoom(roomId: $roomId) }`,
+      { roomId: room.id }
+    );
+    expect(closed.data?.closeRoom).toBe(true);
   });
 });

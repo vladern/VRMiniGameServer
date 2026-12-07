@@ -1,7 +1,6 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { GraphQLError } from 'graphql';
-import { createSchema } from 'graphql-yoga';
+import { createGraphQLError, createSchema } from 'graphql-yoga';
 import type { InMemoryStore } from '../infrastructure/store.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'vr-minigames-dev-secret-change-in-prod';
@@ -34,7 +33,7 @@ export const typeDefs = /* GraphQL */ `
   type PublicUser {
     id: ID!
     username: String!
-    email: String!
+    email: String
   }
 
   type AuthPayload {
@@ -59,17 +58,22 @@ export const typeDefs = /* GraphQL */ `
     status: String!
     hostScore: Int!
     guestScore: Int!
+    hostState: String
+    guestState: String
+    hostSignal: String
+    guestSignal: String
     createdAt: String!
+    updatedAt: String!
   }
 
   input RegisterInput {
     username: String!
-    email: String!
     password: String!
+    email: String
   }
 
   input LoginInput {
-    email: String!
+    username: String!
     password: String!
   }
 
@@ -86,6 +90,7 @@ export const typeDefs = /* GraphQL */ `
     games: [Game!]!
     leaderboard(gameId: ID!, limit: Int): [ScoreEntry!]!
     rooms(gameId: ID): [MatchRoom!]!
+    room(roomId: ID!): MatchRoom
   }
 
   type Mutation {
@@ -95,6 +100,9 @@ export const typeDefs = /* GraphQL */ `
     createRoom(gameId: ID!, hostName: String!): MatchRoom!
     joinRoom(roomId: ID!, guestName: String!): MatchRoom!
     updateRoomScore(roomId: ID!, playerName: String!, score: Int!): MatchRoom!
+    syncRoomState(roomId: ID!, role: String!, stateJson: String!, score: Int, status: String): MatchRoom!
+    postRoomSignal(roomId: ID!, role: String!, signalJson: String!): MatchRoom!
+    closeRoom(roomId: ID!): Boolean!
   }
 `;
 
@@ -114,41 +122,43 @@ export function createExecutableSchema(store: InMemoryStore) {
         leaderboard: (_parent, args: { gameId: string; limit?: number }) =>
           store.getLeaderboard(args.gameId, args.limit ?? 10),
         rooms: (_parent, args: { gameId?: string }) => store.listRooms(args.gameId),
+        room: (_parent, args: { roomId: string }) => store.getRoom(args.roomId) ?? null,
       },
       Mutation: {
         register: async (
           _parent,
-          args: { input: { username: string; email: string; password: string } }
+          args: { input: { username: string; password: string; email?: string } }
         ) => {
-          const { username, email, password } = args.input;
-          if (!username.trim() || !email.includes('@') || password.length < 6) {
-            throw new GraphQLError('Invalid registration details (password must be at least 6 chars).');
+          const cleanUsername = args.input.username.trim();
+          const { password, email } = args.input;
+          if (!cleanUsername || !password) {
+            throw createGraphQLError('Username and password are required.');
           }
-          if (store.findUserByEmail(email)) {
-            throw new GraphQLError('An account with this email already exists.');
+          if (store.findUserByUsername(cleanUsername)) {
+            throw createGraphQLError('Username already exists.');
           }
           const hash = await bcrypt.hash(password, 8);
-          const user = store.createUser(username, email, hash);
-          const token = jwt.sign({ sub: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+          const user = store.createUser(cleanUsername, hash, email);
+          const token = jwt.sign({ sub: user.id, username: user.username }, JWT_SECRET, { expiresIn: '7d' });
           return {
             token,
-            user: { id: user.id, username: user.username, email: user.email },
+            user: { id: user.id, username: user.username, email: user.email ?? null },
           };
         },
-        login: async (_parent, args: { input: { email: string; password: string } }) => {
-          const { email, password } = args.input;
-          const user = store.findUserByEmail(email);
+        login: async (_parent, args: { input: { username: string; password: string } }) => {
+          const { username, password } = args.input;
+          const user = store.findUserByUsername(username);
           if (!user) {
-            throw new GraphQLError('Invalid email or password.');
+            throw createGraphQLError('Invalid username or password.');
           }
           const valid = await bcrypt.compare(password, user.passwordHash);
           if (!valid) {
-            throw new GraphQLError('Invalid email or password.');
+            throw createGraphQLError('Invalid username or password.');
           }
-          const token = jwt.sign({ sub: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+          const token = jwt.sign({ sub: user.id, username: user.username }, JWT_SECRET, { expiresIn: '7d' });
           return {
             token,
-            user: { id: user.id, username: user.username, email: user.email },
+            user: { id: user.id, username: user.username, email: user.email ?? null },
           };
         },
         submitScore: (
@@ -157,7 +167,7 @@ export function createExecutableSchema(store: InMemoryStore) {
         ) => {
           const game = store.getGameById(args.input.gameId);
           if (!game) {
-            throw new GraphQLError(`Unknown game: ${args.input.gameId}`);
+            throw createGraphQLError(`Unknown game: ${args.input.gameId}`);
           }
           return store.addScore({
             gameId: game.id,
@@ -169,7 +179,7 @@ export function createExecutableSchema(store: InMemoryStore) {
         createRoom: (_parent, args: { gameId: string; hostName: string }) => {
           const game = store.getGameById(args.gameId);
           if (!game) {
-            throw new GraphQLError(`Unknown game: ${args.gameId}`);
+            throw createGraphQLError(`Unknown game: ${args.gameId}`);
           }
           return store.createRoom(game.id, args.hostName);
         },
@@ -177,7 +187,7 @@ export function createExecutableSchema(store: InMemoryStore) {
           try {
             return store.joinRoom(args.roomId, args.guestName);
           } catch (err) {
-            throw new GraphQLError((err as Error).message);
+            throw createGraphQLError((err as Error).message);
           }
         },
         updateRoomScore: (
@@ -187,9 +197,43 @@ export function createExecutableSchema(store: InMemoryStore) {
           try {
             return store.updateRoomScore(args.roomId, args.playerName, args.score);
           } catch (err) {
-            throw new GraphQLError((err as Error).message);
+            throw createGraphQLError((err as Error).message);
           }
         },
+        syncRoomState: (
+          _parent,
+          args: {
+            roomId: string;
+            role: string;
+            stateJson: string;
+            score?: number;
+            status?: string;
+          }
+        ) => {
+          if (args.role !== 'host' && args.role !== 'guest') {
+            throw createGraphQLError('Role must be "host" or "guest".');
+          }
+          const validStatus =
+            args.status === 'WAITING' || args.status === 'PLAYING' || args.status === 'FINISHED'
+              ? args.status
+              : undefined;
+          try {
+            return store.syncRoomState(args.roomId, args.role, args.stateJson, args.score, validStatus);
+          } catch (err) {
+            throw createGraphQLError((err as Error).message);
+          }
+        },
+        postRoomSignal: (_parent, args: { roomId: string; role: string; signalJson: string }) => {
+          if (args.role !== 'host' && args.role !== 'guest') {
+            throw createGraphQLError('Role must be "host" or "guest".');
+          }
+          try {
+            return store.postRoomSignal(args.roomId, args.role, args.signalJson);
+          } catch (err) {
+            throw createGraphQLError((err as Error).message);
+          }
+        },
+        closeRoom: (_parent, args: { roomId: string }) => store.closeRoom(args.roomId),
       },
     },
   });

@@ -24,7 +24,7 @@ export class InMemoryStore {
       description:
         'Classic 10x20 tetromino stacker with 7-bag randomization, ghost piece preview, wall kicks, hard drop, and live global leaderboard.',
       category: 'Puzzle & Spatial',
-      players: '1P · Leaderboard',
+      players: '1P · 2P Online VS',
       controls: 'Arrow keys / WASD to move & rotate, Space to hard drop',
       accentColor: '#00f5d4',
     },
@@ -35,7 +35,7 @@ export class InMemoryStore {
       description:
         'High-speed neon paddle duel supporting 1P vs Adaptive AI and 2P Local Multiplayer with angle physics and rally combos.',
       category: 'Arcade Multiplayer',
-      players: '1P vs AI · 2P Local',
+      players: '1P vs AI · 2P Local & Online',
       controls: 'P1: W/S · P2: Up/Down arrows · Space to pause',
       accentColor: '#ff2e97',
     },
@@ -77,7 +77,12 @@ export class InMemoryStore {
       status: 'WAITING',
       hostScore: 0,
       guestScore: 0,
+      hostState: null,
+      guestState: null,
+      hostSignal: null,
+      guestSignal: null,
       createdAt: now,
+      updatedAt: now,
     });
   }
 
@@ -99,14 +104,19 @@ export class InMemoryStore {
 
   findUserByEmail(email: string): User | undefined {
     const normalized = email.trim().toLowerCase();
-    return this.users.find((u) => u.email.toLowerCase() === normalized);
+    return this.users.find((u) => (u.email ?? '').toLowerCase() === normalized);
   }
 
-  createUser(username: string, email: string, passwordHash: string): User {
+  findUserByUsername(username: string): User | undefined {
+    const normalized = username.trim().toLowerCase();
+    return this.users.find((u) => u.username.toLowerCase() === normalized);
+  }
+
+  createUser(username: string, passwordHash: string, email?: string): User {
     const user: User = {
       id: `user-${crypto.randomUUID().slice(0, 8)}`,
       username: username.trim(),
-      email: email.trim().toLowerCase(),
+      email: email?.trim().toLowerCase() || undefined,
       passwordHash,
       createdAt: new Date().toISOString(),
     };
@@ -139,7 +149,13 @@ export class InMemoryStore {
     return [...filtered].reverse();
   }
 
+  getRoom(roomId: string): MatchRoom | undefined {
+    const normalized = roomId.trim().toUpperCase();
+    return this.rooms.find((r) => r.id.toUpperCase() === normalized);
+  }
+
   createRoom(gameId: string, hostName: string): MatchRoom {
+    const now = new Date().toISOString();
     const room: MatchRoom = {
       id: `ROOM-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
       gameId,
@@ -148,27 +164,37 @@ export class InMemoryStore {
       status: 'WAITING',
       hostScore: 0,
       guestScore: 0,
-      createdAt: new Date().toISOString(),
+      hostState: null,
+      guestState: null,
+      hostSignal: null,
+      guestSignal: null,
+      createdAt: now,
+      updatedAt: now,
     };
     this.rooms.push(room);
     return room;
   }
 
   joinRoom(roomId: string, guestName: string): MatchRoom {
-    const room = this.rooms.find((r) => r.id === roomId);
+    const room = this.getRoom(roomId);
     if (!room) {
       throw new Error(`Room not found: ${roomId}`);
     }
     if (room.status === 'FINISHED') {
-      throw new Error(`Room ${roomId} is already finished`);
+      throw new Error(`Room ${room.id} is already finished`);
     }
-    room.guestName = guestName.trim().slice(0, 32) || 'Guest';
+    const cleanGuest = guestName.trim().slice(0, 32) || 'Guest';
+    if (room.guestName && room.guestName.toLowerCase() !== cleanGuest.toLowerCase()) {
+      throw new Error(`Room ${room.id} is already full`);
+    }
+    room.guestName = cleanGuest;
     room.status = 'PLAYING';
+    room.updatedAt = new Date().toISOString();
     return room;
   }
 
   updateRoomScore(roomId: string, playerName: string, score: number): MatchRoom {
-    const room = this.rooms.find((r) => r.id === roomId);
+    const room = this.getRoom(roomId);
     if (!room) {
       throw new Error(`Room not found: ${roomId}`);
     }
@@ -178,7 +204,59 @@ export class InMemoryStore {
     } else {
       room.guestScore = cleanScore;
     }
+    room.updatedAt = new Date().toISOString();
     return room;
+  }
+
+  syncRoomState(
+    roomId: string,
+    role: 'host' | 'guest',
+    stateJson: string,
+    score?: number,
+    status?: 'WAITING' | 'PLAYING' | 'FINISHED'
+  ): MatchRoom {
+    const room = this.getRoom(roomId);
+    if (!room) {
+      throw new Error(`Room not found: ${roomId}`);
+    }
+    if (role === 'host') {
+      room.hostState = stateJson;
+      if (typeof score === 'number' && Number.isFinite(score)) {
+        room.hostScore = Math.max(0, Math.floor(score));
+      }
+    } else {
+      room.guestState = stateJson;
+      if (typeof score === 'number' && Number.isFinite(score)) {
+        room.guestScore = Math.max(0, Math.floor(score));
+      }
+    }
+    if (status) {
+      room.status = status;
+    }
+    room.updatedAt = new Date().toISOString();
+    return room;
+  }
+
+  postRoomSignal(roomId: string, role: 'host' | 'guest', signalJson: string): MatchRoom {
+    const room = this.getRoom(roomId);
+    if (!room) {
+      throw new Error(`Room not found: ${roomId}`);
+    }
+    if (role === 'host') {
+      room.hostSignal = signalJson;
+    } else {
+      room.guestSignal = signalJson;
+    }
+    room.updatedAt = new Date().toISOString();
+    return room;
+  }
+
+  closeRoom(roomId: string): boolean {
+    const normalized = roomId.trim().toUpperCase();
+    const idx = this.rooms.findIndex((r) => r.id.toUpperCase() === normalized);
+    if (idx === -1) return false;
+    this.rooms.splice(idx, 1);
+    return true;
   }
 }
 
