@@ -14,6 +14,11 @@ export class InMemoryStore {
       name: 'Arcade Multiplayer',
       description: 'Head-to-head reflex duels for 1P vs AI or 2P local/room matches.',
     },
+    {
+      id: 'cat-shooter',
+      name: 'WebXR Shooter',
+      description: 'Fast-paced 3D wave shooters built for VR blasters and desktop aim.',
+    },
   ];
 
   private readonly games: Game[] = [
@@ -21,23 +26,31 @@ export class InMemoryStore {
       id: 'neon-tetris',
       slug: 'neon-tetris',
       title: 'Neon Tetris',
-      description:
-        'Classic 10x20 tetromino stacker with 7-bag randomization, ghost piece preview, wall kicks, hard drop, and live global leaderboard.',
+      description: '3D VR and 2D classic block stacker with live 1v1 multiplayer.',
       category: 'Puzzle & Spatial',
       players: '1P · 2P Online VS',
-      controls: 'Arrow keys / WASD to move & rotate, Space to hard drop',
+      controls: 'Arrows / WASD · Space hard drop · VR & mobile D-Pad',
       accentColor: '#00f5d4',
     },
     {
       id: 'cyber-pong',
       slug: 'cyber-pong',
       title: 'Cyber Pong',
-      description:
-        'High-speed neon paddle duel supporting 1P vs Adaptive AI and 2P Local Multiplayer with angle physics and rally combos.',
+      description: 'Fast 3D VR and 2D neon paddle duel against AI or online rivals.',
       category: 'Arcade Multiplayer',
       players: '1P vs AI · 2P Local & Online',
-      controls: 'P1: W/S · P2: Up/Down arrows · Space to pause',
+      controls: 'Mouse / VR Laser / WASD · Arrows (P2) · Mobile D-Pad',
       accentColor: '#ff2e97',
+    },
+    {
+      id: 'a-blast',
+      slug: 'a-blast',
+      title: 'A-Blast',
+      description: '3D WebXR wave shooter—dual-wield blasters and dodge incoming drone fire.',
+      category: 'WebXR Shooter',
+      players: '1P Arcade · WebXR Dual Blasters',
+      controls: 'Mouse Aim + Click · WASD dodge · Dual VR Triggers',
+      accentColor: '#ff9f1c',
     },
   ];
 
@@ -66,7 +79,8 @@ export class InMemoryStore {
       { id: 'sc-2', gameId: 'neon-tetris', playerName: 'NeoArchitect', score: 2850, level: 4, createdAt: now },
       { id: 'sc-3', gameId: 'neon-tetris', playerName: 'CyberDev', score: 1600, level: 2, createdAt: now },
       { id: 'sc-4', gameId: 'cyber-pong', playerName: 'VladPlayer', score: 7, level: 3, createdAt: now },
-      { id: 'sc-5', gameId: 'cyber-pong', playerName: 'ArcadeBot', score: 5, level: 2, createdAt: now }
+      { id: 'sc-5', gameId: 'cyber-pong', playerName: 'ArcadeBot', score: 5, level: 2, createdAt: now },
+      { id: 'sc-6', gameId: 'a-blast', playerName: 'VladPlayer', score: 3400, level: 4, createdAt: now }
     );
 
     this.rooms.push({
