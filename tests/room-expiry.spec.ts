@@ -51,6 +51,17 @@ describe('room expiry in the store', () => {
     expect(store.getRoom(old.id)).toBeUndefined();
   });
 
+  it('keeps a waiting room joinable while its host keeps pinging', () => {
+    const store = new InMemoryStore();
+    const room = store.createRoom('cyber-pong', 'Alice');
+    for (let minute = 1; minute <= 25; minute++) {
+      vi.setSystemTime(START + minute * 60_000);
+      store.syncRoomState(room.id, 'host', '{}');
+    }
+    expect(store.listRooms()[0]).toMatchObject({ id: room.id, status: 'WAITING' });
+    expect(store.joinRoom(room.id, 'Bob').status).toBe('PLAYING');
+  });
+
   it('rejects joining an expired room', () => {
     const store = new InMemoryStore();
     const room = store.createRoom('cyber-pong', 'Alice');
