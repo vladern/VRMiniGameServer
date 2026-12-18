@@ -6,6 +6,9 @@ import { UsernameTakenError, type PlayerRepository } from '../infrastructure/pla
 
 const JWT_SECRET = process.env.JWT_SECRET || 'vr-minigames-dev-secret-change-in-prod';
 
+/** bcrypt work factor for new hashes; older hashes carry their own cost and still verify. */
+export const BCRYPT_COST = 12;
+
 export const typeDefs = /* GraphQL */ `
   type HealthStatus {
     status: String!
@@ -151,7 +154,7 @@ export function createExecutableSchema(store: InMemoryStore, players: PlayerRepo
           if (await players.findUserByUsername(cleanUsername)) {
             throw createGraphQLError('Username already exists.');
           }
-          const hash = await bcrypt.hash(password, 8);
+          const hash = await bcrypt.hash(password, BCRYPT_COST);
           let user;
           try {
             user = await players.createUser(cleanUsername, hash, email);

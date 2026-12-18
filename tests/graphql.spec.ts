@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InMemoryStore } from '../src/infrastructure/store.js';
 import { buildYogaServer } from '../src/graphql/yoga.js';
+import { InMemoryPlayerRepository } from '../src/infrastructure/player-repository.js';
 
 async function runGraphQL(yoga: ReturnType<typeof buildYogaServer>, query: string, variables?: Record<string, unknown>) {
   const response = await yoga.fetch('http://localhost:3333/graphql', {
@@ -70,6 +71,26 @@ describe('VR MiniGames GraphQL Server', () => {
     );
     expect(login.errors).toBeUndefined();
     expect((login.data?.login as { user: { username: string } }).user.username).toBe('PlayerTwo');
+  });
+
+  it('hashes new passwords with bcrypt cost 12 and still verifies older cost-8 hashes', async () => {
+    const store = new InMemoryStore();
+    const yoga = buildYogaServer(store, new InMemoryPlayerRepository(store));
+    const login = (username: string, password: string) =>
+      runGraphQL(yoga, `mutation($input: LoginInput!) { login(input: $input) { user { username } } }`, {
+        input: { username, password },
+      });
+
+    await runGraphQL(yoga, `mutation($input: RegisterInput!) { register(input: $input) { token } }`, {
+      input: { username: 'StrongHash', password: 'secret' },
+    });
+    expect(store.findUserByUsername('StrongHash')?.passwordHash).toMatch(/^\$2[aby]\$12\$/);
+    expect((await login('StrongHash', 'secret')).data?.login).toEqual({ user: { username: 'StrongHash' } });
+    expect((await login('StrongHash', 'wrong')).errors?.[0].message).toBe('Invalid username or password.');
+
+    // The seeded demo user keeps a cost-8 hash.
+    expect(store.findUserByUsername('VladPlayer')?.passwordHash).toMatch(/^\$2[aby]\$08\$/);
+    expect((await login('VladPlayer', 'demo1234')).errors).toBeUndefined();
   });
 
   it('submits a score and ranks it on the game leaderboard', async () => {
