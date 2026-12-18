@@ -2,6 +2,19 @@ import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import type { Category, Game, MatchRoom, ScoreEntry, User } from '../domain/models.js';
 
+/** A host waiting longer than this has most likely left without closing the room. */
+export const WAITING_ROOM_TTL_MS = 10 * 60 * 1000;
+/** Matches sync their state while they run, so a silent one is over. */
+export const MATCH_ROOM_TTL_MS = 30 * 60 * 1000;
+
+export function isRoomStale(
+  room: Pick<MatchRoom, 'status' | 'createdAt'> & { updatedAt?: string },
+  nowMs: number
+): boolean {
+  const ttl = room.status === 'WAITING' ? WAITING_ROOM_TTL_MS : MATCH_ROOM_TTL_MS;
+  return nowMs - Date.parse(room.updatedAt || room.createdAt) > ttl;
+}
+
 export class InMemoryStore {
   private readonly categories: Category[] = [
     {
@@ -82,22 +95,6 @@ export class InMemoryStore {
       { id: 'sc-5', gameId: 'cyber-pong', playerName: 'ArcadeBot', score: 5, level: 2, createdAt: now },
       { id: 'sc-6', gameId: 'a-blast', playerName: 'VladPlayer', score: 3400, level: 4, createdAt: now }
     );
-
-    this.rooms.push({
-      id: 'ROOM-VR01',
-      gameId: 'cyber-pong',
-      hostName: 'VladPlayer',
-      guestName: null,
-      status: 'WAITING',
-      hostScore: 0,
-      guestScore: 0,
-      hostState: null,
-      guestState: null,
-      hostSignal: null,
-      guestSignal: null,
-      createdAt: now,
-      updatedAt: now,
-    });
   }
 
   getUptimeSeconds(): number {
@@ -158,7 +155,15 @@ export class InMemoryStore {
     return entry;
   }
 
+  private pruneStaleRooms(): void {
+    const now = Date.now();
+    for (let i = this.rooms.length - 1; i >= 0; i--) {
+      if (isRoomStale(this.rooms[i], now)) this.rooms.splice(i, 1);
+    }
+  }
+
   listRooms(gameId?: string): MatchRoom[] {
+    this.pruneStaleRooms();
     const filtered = gameId ? this.rooms.filter((r) => r.gameId === gameId) : this.rooms;
     return [...filtered].reverse();
   }
@@ -169,6 +174,7 @@ export class InMemoryStore {
   }
 
   getRoom(roomId: string): MatchRoom | undefined {
+    this.pruneStaleRooms();
     const clean = roomId.trim().toUpperCase();
     const withPrefix = this.normalizeRoomId(roomId);
     return this.rooms.find(
@@ -177,6 +183,7 @@ export class InMemoryStore {
   }
 
   createRoom(gameId: string, hostName: string): MatchRoom {
+    this.pruneStaleRooms();
     const now = new Date().toISOString();
     const room: MatchRoom = {
       id: `ROOM-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
