@@ -8,8 +8,8 @@ Modern TypeScript **GraphQL API** powering the [VR MiniGames Client](https://git
 flowchart LR
   subgraph Client["VRMiniGamesClient (Angular 19 + Signals)"]
     Hub["Arcade Hub & Auth"]
-    Tetris["Neon Tetris Engine"]
-    Pong["Cyber Pong Engine (1P AI / 2P)"]
+    Tetris["Cyber Blocks Engine"]
+    Pong["Cyber Volley Engine (1P AI / 2P)"]
     Gateway["GraphQL Gateway (with Offline Fallback)"]
     Hub --> Gateway
     Tetris --> Gateway

@@ -38,7 +38,7 @@ export class InMemoryStore {
     {
       id: 'neon-tetris',
       slug: 'neon-tetris',
-      title: 'Neon Tetris',
+      title: 'Cyber Blocks',
       description: '3D VR and 2D classic block stacker with live 1v1 multiplayer.',
       category: 'Puzzle & Spatial',
       players: '1P · 2P Online VS',
@@ -48,7 +48,7 @@ export class InMemoryStore {
     {
       id: 'cyber-pong',
       slug: 'cyber-pong',
-      title: 'Cyber Pong',
+      title: 'Cyber Volley',
       description: 'Fast 3D VR and 2D neon paddle duel against AI or online rivals.',
       category: 'Arcade Multiplayer',
       players: '1P vs AI · 2P Local & Online',
