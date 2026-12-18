@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { createGraphQLError, createSchema } from 'graphql-yoga';
 import type { InMemoryStore } from '../infrastructure/store.js';
+import { UsernameTakenError, type PlayerRepository } from '../infrastructure/player-repository.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'vr-minigames-dev-secret-change-in-prod';
 
@@ -106,8 +107,21 @@ export const typeDefs = /* GraphQL */ `
   }
 `;
 
-export function createExecutableSchema(store: InMemoryStore) {
-  return createSchema({
+/** Returns the signed-in user from a `Bearer` token, or null for guests and bad tokens. */
+export function readAuthUser(request?: Request): { id: string; username: string } | null {
+  const header = request?.headers.get('authorization') ?? '';
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (!token) return null;
+  try {
+    const payload = jwt.verify(token, JWT_SECRET) as { sub?: string; username?: string };
+    return payload.sub && payload.username ? { id: payload.sub, username: payload.username } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function createExecutableSchema(store: InMemoryStore, players: PlayerRepository) {
+  return createSchema<{ request?: Request }>({
     typeDefs,
     resolvers: {
       Query: {
@@ -115,12 +129,12 @@ export function createExecutableSchema(store: InMemoryStore) {
           status: 'ok',
           version: '2.0.0',
           uptimeSeconds: store.getUptimeSeconds(),
-          storageMode: 'in-memory-seeded',
+          storageMode: players.mode,
         }),
         categories: () => store.listCategories(),
         games: () => store.listGames(),
         leaderboard: (_parent, args: { gameId: string; limit?: number }) =>
-          store.getLeaderboard(args.gameId, args.limit ?? 10),
+          players.getLeaderboard(args.gameId, args.limit ?? 10),
         rooms: (_parent, args: { gameId?: string }) => store.listRooms(args.gameId),
         room: (_parent, args: { roomId: string }) => store.getRoom(args.roomId) ?? null,
       },
@@ -134,11 +148,17 @@ export function createExecutableSchema(store: InMemoryStore) {
           if (!cleanUsername || !password) {
             throw createGraphQLError('Username and password are required.');
           }
-          if (store.findUserByUsername(cleanUsername)) {
+          if (await players.findUserByUsername(cleanUsername)) {
             throw createGraphQLError('Username already exists.');
           }
           const hash = await bcrypt.hash(password, 8);
-          const user = store.createUser(cleanUsername, hash, email);
+          let user;
+          try {
+            user = await players.createUser(cleanUsername, hash, email);
+          } catch (err) {
+            if (err instanceof UsernameTakenError) throw createGraphQLError(err.message);
+            throw err;
+          }
           const token = jwt.sign({ sub: user.id, username: user.username }, JWT_SECRET, { expiresIn: '7d' });
           return {
             token,
@@ -147,7 +167,7 @@ export function createExecutableSchema(store: InMemoryStore) {
         },
         login: async (_parent, args: { input: { username: string; password: string } }) => {
           const { username, password } = args.input;
-          const user = store.findUserByUsername(username);
+          const user = await players.findUserByUsername(username);
           if (!user) {
             throw createGraphQLError('Invalid username or password.');
           }
@@ -163,15 +183,18 @@ export function createExecutableSchema(store: InMemoryStore) {
         },
         submitScore: (
           _parent,
-          args: { input: { gameId: string; playerName: string; score: number; level?: number } }
+          args: { input: { gameId: string; playerName: string; score: number; level?: number } },
+          context
         ) => {
           const game = store.getGameById(args.input.gameId);
           if (!game) {
             throw createGraphQLError(`Unknown game: ${args.input.gameId}`);
           }
-          return store.addScore({
+          const authUser = readAuthUser(context.request);
+          return players.addScore({
             gameId: game.id,
-            playerName: args.input.playerName,
+            playerName: authUser?.username ?? args.input.playerName,
+            userId: authUser?.id,
             score: args.input.score,
             level: args.input.level,
           });

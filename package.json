@@ -25,12 +25,14 @@
   "author": "Vladyslav Kuchmenko",
   "license": "MIT",
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "bcryptjs": "^2.4.3",
     "graphql": "^16.10.0",
     "graphql-yoga": "^5.13.4",
     "jsonwebtoken": "^9.0.2"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@types/bcryptjs": "^2.4.6",
     "@types/jsonwebtoken": "^9.0.9",
     "@types/node": "^22.15.0",

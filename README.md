@@ -49,3 +49,16 @@ npm run build     # Compile to dist/
 ## Deployment (Vercel)
 
 Configured via `vercel.json` (`/graphql` → `api/graphql.ts`, `/health` → `api/health.ts`). Import the repository in Vercel with default settings (zero external database required to demo).
+
+## Storage
+
+Users and scores are stored in **Neon Postgres** when `DATABASE_URL` is set; without it the server falls back to the seeded in-memory store (rooms always live in memory). Tables are created on first use (`CREATE TABLE IF NOT EXISTS`, see `src/infrastructure/player-repository.ts`).
+
+Environment variables (Vercel → Project → Settings → Environment Variables):
+
+- `DATABASE_URL` — Neon connection string (pooled), e.g. `postgresql://user:pass@ep-xxx-pooler.region.aws.neon.tech/neondb?sslmode=require`.
+- `JWT_SECRET` — long random string; required in production so tokens can't be forged.
+
+`submitScore` links the score to the signed-in player when the request carries `Authorization: Bearer <token>` (the token's username replaces `playerName`); guests keep sending `playerName`.
+
+Libraries: `@neondatabase/serverless` (MIT), `@electric-sql/pglite` (Apache-2.0, dev only: in-process Postgres for tests).

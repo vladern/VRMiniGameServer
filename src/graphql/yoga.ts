@@ -1,10 +1,14 @@
 import { createYoga } from 'graphql-yoga';
 import { defaultStore, type InMemoryStore } from '../infrastructure/store.js';
 import { createExecutableSchema } from './schema.js';
+import { createPlayerRepository, type PlayerRepository } from '../infrastructure/player-repository.js';
 
-export function buildYogaServer(store: InMemoryStore = defaultStore) {
+export function buildYogaServer(
+  store: InMemoryStore = defaultStore,
+  players: PlayerRepository = createPlayerRepository(store)
+) {
   return createYoga({
-    schema: createExecutableSchema(store),
+    schema: createExecutableSchema(store, players),
     graphqlEndpoint: '/graphql',
     landingPage: false,
     graphiql: {
