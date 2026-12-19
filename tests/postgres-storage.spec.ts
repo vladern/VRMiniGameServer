@@ -1,16 +1,14 @@
 import { PGlite } from '@electric-sql/pglite';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { buildYogaServer } from '../src/graphql/yoga.js';
-import {
-  PostgresPlayerRepository,
-  UsernameTakenError,
-  createPlayerRepository,
-} from '../src/infrastructure/player-repository.js';
-import { InMemoryStore } from '../src/infrastructure/store.js';
+import { createArcade, createPlayerStorage } from '../src/composition-root.js';
+import { UsernameTakenError } from '../src/domain/player/player.js';
+import { buildYogaServer } from '../src/infrastructure/graphql/yoga.js';
+import { createPostgresStorage } from '../src/infrastructure/postgres/postgres-storage.js';
+import type { PlayerStorage } from '../src/infrastructure/storage.js';
 
-function pgliteRepository(): PostgresPlayerRepository {
+function pgliteStorage(): PlayerStorage {
   const db = new PGlite();
-  return new PostgresPlayerRepository(async (text, params) => (await db.query(text, params ?? [])).rows as Record<string, unknown>[]);
+  return createPostgresStorage(async (text, params) => (await db.query(text, params ?? [])).rows as Record<string, unknown>[]);
 }
 
 async function gql(
@@ -30,37 +28,37 @@ async function gql(
   return response.json() as Promise<{ data?: Record<string, any>; errors?: Array<{ message: string }> }>;
 }
 
-describe('PostgresPlayerRepository', () => {
-  let repo: PostgresPlayerRepository;
+describe('Postgres storage', () => {
+  let storage: PlayerStorage;
   beforeEach(() => {
-    repo = pgliteRepository();
+    storage = pgliteStorage();
   });
 
   it('creates users and finds them case-insensitively', async () => {
-    const created = await repo.createUser('  NeoPlayer ', 'hash', 'Neo@Mail.dev');
+    const created = await storage.users.create({ username: '  NeoPlayer ', passwordHash: 'hash', email: 'Neo@Mail.dev' });
     expect(created).toMatchObject({ username: 'NeoPlayer', email: 'neo@mail.dev', passwordHash: 'hash' });
-    expect((await repo.findUserByUsername('neoplayer'))?.id).toBe(created.id);
-    expect(await repo.findUserByUsername('ghost')).toBeUndefined();
+    expect((await storage.users.findByUsername('neoplayer'))?.id).toBe(created.id);
+    expect(await storage.users.findByUsername('ghost')).toBeUndefined();
   });
 
   it('rejects a duplicate username regardless of case', async () => {
-    await repo.createUser('NeoPlayer', 'hash');
-    await expect(repo.createUser('NEOPLAYER', 'hash')).rejects.toBeInstanceOf(UsernameTakenError);
+    await storage.users.create({ username: 'NeoPlayer', passwordHash: 'hash' });
+    await expect(storage.users.create({ username: 'NEOPLAYER', passwordHash: 'hash' })).rejects.toBeInstanceOf(UsernameTakenError);
   });
 
   it('ranks scores per game by score, then level, and clamps the limit', async () => {
-    await repo.addScore({ gameId: 'a-blast', playerName: 'Low', score: 100, level: 1 });
-    await repo.addScore({ gameId: 'a-blast', playerName: 'TieLowLevel', score: 500, level: 2 });
-    await repo.addScore({ gameId: 'a-blast', playerName: 'TieHighLevel', score: 500, level: 3 });
-    await repo.addScore({ gameId: 'cyber-pong', playerName: 'Other', score: 9999 });
+    await storage.scores.add({ gameId: 'a-blast', playerName: 'Low', score: 100, level: 1 });
+    await storage.scores.add({ gameId: 'a-blast', playerName: 'TieLowLevel', score: 500, level: 2 });
+    await storage.scores.add({ gameId: 'a-blast', playerName: 'TieHighLevel', score: 500, level: 3 });
+    await storage.scores.add({ gameId: 'cyber-pong', playerName: 'Other', score: 9999 });
 
-    const board = await repo.getLeaderboard('a-blast', 10);
+    const board = await storage.scores.getLeaderboard('a-blast', 10);
     expect(board.map((s) => s.playerName)).toEqual(['TieHighLevel', 'TieLowLevel', 'Low']);
-    expect(await repo.getLeaderboard('a-blast', 0)).toHaveLength(1);
+    expect(await storage.scores.getLeaderboard('a-blast', 0)).toHaveLength(1);
   });
 
   it('normalizes score input like the in-memory store', async () => {
-    const entry = await repo.addScore({ gameId: 'neon-tetris', playerName: '   ', score: -5.7, level: 0 });
+    const entry = await storage.scores.add({ gameId: 'neon-tetris', playerName: '   ', score: -5.7, level: 0 });
     expect(entry).toMatchObject({ playerName: 'Guest', score: 0, level: 1 });
     expect(Number.isNaN(Date.parse(entry.createdAt))).toBe(false);
   });
@@ -68,7 +66,7 @@ describe('PostgresPlayerRepository', () => {
 
 describe('GraphQL on Postgres storage', () => {
   it('reports postgres storage, registers, logs in and keeps scores of the signed-in player', async () => {
-    const yoga = buildYogaServer(new InMemoryStore(), pgliteRepository());
+    const yoga = buildYogaServer(createArcade(pgliteStorage()));
 
     const health = await gql(yoga, '{ health { storageMode } }');
     expect(health.data?.health.storageMode).toBe('postgres');
@@ -110,12 +108,12 @@ describe('GraphQL on Postgres storage', () => {
   });
 });
 
-describe('createPlayerRepository', () => {
+describe('createPlayerStorage', () => {
   it('falls back to the in-memory store without DATABASE_URL', () => {
-    expect(createPlayerRepository(new InMemoryStore(), '').mode).toBe('in-memory-seeded');
+    expect(createPlayerStorage('').mode).toBe('in-memory-seeded');
   });
 
   it('uses Postgres when DATABASE_URL is set', () => {
-    expect(createPlayerRepository(new InMemoryStore(), 'postgresql://u:p@example.neon.tech/db').mode).toBe('postgres');
+    expect(createPlayerStorage('postgresql://u:p@example.neon.tech/db').mode).toBe('postgres');
   });
 });

@@ -1,8 +1,10 @@
 import { createServer } from 'node:http';
-import { buildYogaServer } from './graphql/yoga.js';
+import { SERVER_VERSION } from './application/health/health-checker.js';
+import { createArcade } from './composition-root.js';
+import { buildYogaServer } from './infrastructure/graphql/yoga.js';
 
 const PORT = Number(process.env.PORT || process.env.SERVER_PORT || 3333);
-const yoga = buildYogaServer();
+const yoga = buildYogaServer(createArcade());
 
 const server = createServer((req, res) => {
   if (req.url === '/health') {
@@ -10,7 +12,7 @@ const server = createServer((req, res) => {
       'Content-Type': 'application/json',
       'Access-Control-Allow-Origin': '*',
     });
-    res.end(JSON.stringify({ status: 'ok', version: '2.0.0', endpoint: '/graphql' }));
+    res.end(JSON.stringify({ status: 'ok', version: SERVER_VERSION, endpoint: '/graphql' }));
     return;
   }
   return yoga(req, res);

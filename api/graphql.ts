@@ -1,6 +1,7 @@
-import { buildYogaServer } from '../src/graphql/yoga.js';
+import { createArcade } from '../src/composition-root.js';
+import { buildYogaServer } from '../src/infrastructure/graphql/yoga.js';
 
-const yoga = buildYogaServer();
+const yoga = buildYogaServer(createArcade());
 
 export const config = {
   api: {

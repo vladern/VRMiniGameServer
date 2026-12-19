@@ -1,14 +1,9 @@
 import { createYoga } from 'graphql-yoga';
-import { defaultStore, type InMemoryStore } from '../infrastructure/store.js';
-import { createExecutableSchema } from './schema.js';
-import { createPlayerRepository, type PlayerRepository } from '../infrastructure/player-repository.js';
+import { type ArcadeUseCases, createExecutableSchema } from './schema.js';
 
-export function buildYogaServer(
-  store: InMemoryStore = defaultStore,
-  players: PlayerRepository = createPlayerRepository(store)
-) {
+export function buildYogaServer(arcade: ArcadeUseCases) {
   return createYoga({
-    schema: createExecutableSchema(store, players),
+    schema: createExecutableSchema(arcade),
     graphqlEndpoint: '/graphql',
     landingPage: false,
     graphiql: {

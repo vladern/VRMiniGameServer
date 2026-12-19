@@ -1,0 +1,67 @@
+import type { Category, Game } from '../../domain/catalog/game.js';
+import type { GameCatalog } from '../../domain/ports/game-catalog.port.js';
+
+const CATEGORIES: Category[] = [
+  {
+    id: 'cat-puzzle',
+    name: 'Puzzle & Spatial',
+    description: 'Fast-paced spatial block puzzles and pattern matching.',
+  },
+  {
+    id: 'cat-arcade',
+    name: 'Arcade Multiplayer',
+    description: 'Head-to-head reflex duels for 1P vs AI or 2P local/room matches.',
+  },
+  {
+    id: 'cat-shooter',
+    name: 'WebXR Shooter',
+    description: 'Fast-paced 3D wave shooters built for VR blasters and desktop aim.',
+  },
+];
+
+const GAMES: Game[] = [
+  {
+    id: 'neon-tetris',
+    slug: 'neon-tetris',
+    title: 'Cyber Blocks',
+    description: '3D VR and 2D classic block stacker with live 1v1 multiplayer.',
+    category: 'Puzzle & Spatial',
+    players: '1P · 2P Online VS',
+    controls: 'Arrows / WASD · Space hard drop · VR & mobile D-Pad',
+    accentColor: '#00f5d4',
+  },
+  {
+    id: 'cyber-pong',
+    slug: 'cyber-pong',
+    title: 'Cyber Volley',
+    description: 'Fast 3D VR and 2D neon paddle duel against AI or online rivals.',
+    category: 'Arcade Multiplayer',
+    players: '1P vs AI · 2P Local & Online',
+    controls: 'Mouse / VR Laser / WASD · Arrows (P2) · Mobile D-Pad',
+    accentColor: '#ff2e97',
+  },
+  {
+    id: 'a-blast',
+    slug: 'a-blast',
+    title: 'A-Blast',
+    description: '3D WebXR wave shooter—dual-wield blasters and dodge incoming drone fire.',
+    category: 'WebXR Shooter',
+    players: '1P Arcade · WebXR Dual Blasters',
+    controls: 'Mouse Aim + Click · WASD dodge · Dual VR Triggers',
+    accentColor: '#ff9f1c',
+  },
+];
+
+export class StaticGameCatalog implements GameCatalog {
+  async listGames(): Promise<Game[]> {
+    return [...GAMES];
+  }
+
+  async listCategories(): Promise<Category[]> {
+    return [...CATEGORIES];
+  }
+
+  async findGame(idOrSlug: string): Promise<Game | undefined> {
+    return GAMES.find((game) => game.id === idOrSlug || game.slug === idOrSlug);
+  }
+}

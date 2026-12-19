@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { InMemoryStore } from '../src/infrastructure/store.js';
-import { buildYogaServer } from '../src/graphql/yoga.js';
-import { InMemoryPlayerRepository } from '../src/infrastructure/player-repository.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createArcade } from '../src/composition-root.js';
+import { buildYogaServer } from '../src/infrastructure/graphql/yoga.js';
+import { createInMemoryStorage } from '../src/infrastructure/memory/in-memory-storage.js';
 
 async function runGraphQL(yoga: ReturnType<typeof buildYogaServer>, query: string, variables?: Record<string, unknown>) {
   const response = await yoga.fetch('http://localhost:3333/graphql', {
@@ -12,9 +12,19 @@ async function runGraphQL(yoga: ReturnType<typeof buildYogaServer>, query: strin
   return response.json() as Promise<{ data?: Record<string, unknown>; errors?: Array<{ message: string }> }>;
 }
 
+/** Yoga logs the hidden error, which is expected here. */
+function createYogaWithoutLogs(storage: ReturnType<typeof createInMemoryStorage>) {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  return buildYogaServer(createArcade(storage));
+}
+
 describe('VR MiniGames GraphQL Server', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('returns health status and seeded games catalog', async () => {
-    const yoga = buildYogaServer(new InMemoryStore());
+    const yoga = buildYogaServer(createArcade(createInMemoryStorage()));
     const result = await runGraphQL(
       yoga,
       `query {
@@ -30,7 +40,7 @@ describe('VR MiniGames GraphQL Server', () => {
   });
 
   it('registers a new player with simple username/password, rejects duplicate usernames, and logs in', async () => {
-    const yoga = buildYogaServer(new InMemoryStore());
+    const yoga = buildYogaServer(createArcade(createInMemoryStorage()));
     const reg = await runGraphQL(
       yoga,
       `mutation($input: RegisterInput!) {
@@ -74,8 +84,8 @@ describe('VR MiniGames GraphQL Server', () => {
   });
 
   it('hashes new passwords with bcrypt cost 12 and still verifies older cost-8 hashes', async () => {
-    const store = new InMemoryStore();
-    const yoga = buildYogaServer(store, new InMemoryPlayerRepository(store));
+    const storage = createInMemoryStorage();
+    const yoga = buildYogaServer(createArcade(storage));
     const login = (username: string, password: string) =>
       runGraphQL(yoga, `mutation($input: LoginInput!) { login(input: $input) { user { username } } }`, {
         input: { username, password },
@@ -84,17 +94,17 @@ describe('VR MiniGames GraphQL Server', () => {
     await runGraphQL(yoga, `mutation($input: RegisterInput!) { register(input: $input) { token } }`, {
       input: { username: 'StrongHash', password: 'secret' },
     });
-    expect(store.findUserByUsername('StrongHash')?.passwordHash).toMatch(/^\$2[aby]\$12\$/);
+    expect((await storage.users.findByUsername('StrongHash'))?.passwordHash).toMatch(/^\$2[aby]\$12\$/);
     expect((await login('StrongHash', 'secret')).data?.login).toEqual({ user: { username: 'StrongHash' } });
     expect((await login('StrongHash', 'wrong')).errors?.[0].message).toBe('Invalid username or password.');
 
     // The seeded demo user keeps a cost-8 hash.
-    expect(store.findUserByUsername('VladPlayer')?.passwordHash).toMatch(/^\$2[aby]\$08\$/);
+    expect((await storage.users.findByUsername('VladPlayer'))?.passwordHash).toMatch(/^\$2[aby]\$08\$/);
     expect((await login('VladPlayer', 'demo1234')).errors).toBeUndefined();
   });
 
   it('submits a score and ranks it on the game leaderboard', async () => {
-    const yoga = buildYogaServer(new InMemoryStore());
+    const yoga = buildYogaServer(createArcade(createInMemoryStorage()));
     const submit = await runGraphQL(
       yoga,
       `mutation($input: SubmitScoreInput!) {
@@ -114,7 +124,7 @@ describe('VR MiniGames GraphQL Server', () => {
   });
 
   it('creates, joins, syncs state/signals, queries, and closes a multiplayer match room', async () => {
-    const yoga = buildYogaServer(new InMemoryStore());
+    const yoga = buildYogaServer(createArcade(createInMemoryStorage()));
     const created = await runGraphQL(
       yoga,
       `mutation { createRoom(gameId: "cyber-pong", hostName: "Alice") { id status hostName } }`
@@ -180,7 +190,7 @@ describe('VR MiniGames GraphQL Server', () => {
   });
 
   it('joins rooms using short codes without ROOM- prefix and handles matching host/guest names', async () => {
-    const yoga = buildYogaServer(new InMemoryStore());
+    const yoga = buildYogaServer(createArcade(createInMemoryStorage()));
     const created = await runGraphQL(
       yoga,
       `mutation { createRoom(gameId: "neon-tetris", hostName: "GuestPlayer") { id } }`
@@ -199,5 +209,27 @@ describe('VR MiniGames GraphQL Server', () => {
       status: 'PLAYING',
       guestName: 'GuestPlayer (P2)',
     });
+  });
+
+  it('explains broken rules with the messages the client relies on', async () => {
+    const yoga = buildYogaServer(createArcade(createInMemoryStorage()));
+    const messageOf = async (mutation: string) => (await runGraphQL(yoga, `mutation { ${mutation} }`)).errors?.[0]?.message;
+
+    expect(await messageOf('register(input: { username: " ", password: "x" }) { token }')).toBe('Username and password are required.');
+    expect(await messageOf('createRoom(gameId: "chess", hostName: "Alice") { id }')).toBe('Unknown game: chess');
+    expect(await messageOf('submitScore(input: { gameId: "chess", playerName: "A", score: 1 }) { id }')).toBe('Unknown game: chess');
+    expect(await messageOf('joinRoom(roomId: "ZZZZ", guestName: "Bob") { id }')).toBe('Room not found: ZZZZ');
+    expect(await messageOf('syncRoomState(roomId: "ZZZZ", role: "referee", stateJson: "{}") { id }')).toBe('Role must be "host" or "guest".');
+    expect(await messageOf('postRoomSignal(roomId: "ZZZZ", role: "referee", signalJson: "{}") { id }')).toBe('Role must be "host" or "guest".');
+  });
+
+  it('hides unexpected failures from the client', async () => {
+    const storage = createInMemoryStorage();
+    storage.users.findByUsername = async () => {
+      throw new Error('connection to 10.0.0.1 refused');
+    };
+    const yoga = createYogaWithoutLogs(storage);
+    const result = await runGraphQL(yoga, 'mutation { login(input: { username: "a", password: "b" }) { token } }');
+    expect(result.errors?.[0]?.message).toBe('Unexpected error.');
   });
 });
