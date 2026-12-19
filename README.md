@@ -6,7 +6,7 @@ Modern TypeScript **GraphQL API** powering the [VR MiniGames Client](https://git
 
 ```mermaid
 flowchart LR
-  subgraph Client["VRMiniGamesClient (Angular 19 + Signals)"]
+  subgraph Client["VRMiniGamesClient (Angular 22 + Signals)"]
     Hub["Arcade Hub & Auth"]
     Tetris["Cyber Blocks Engine"]
     Pong["Cyber Volley Engine (1P AI / 2P)"]
@@ -18,13 +18,18 @@ flowchart LR
 
   subgraph Server["VRMiniGameServer (GraphQL Yoga v5)"]
     Endpoint["POST /graphql · GET /health"]
-    Resolvers["Schema & Resolvers (JWT + Validation)"]
-    Store["Repository Layer (Seeded In-Memory Store)"]
-    Endpoint --> Resolvers --> Store
+    Resolvers["Infrastructure: GraphQL schema & resolvers"]
+    UseCases["Application: auth, scores, rooms, catalog, health"]
+    Ports["Domain: rules and ports"]
+    Adapters["Infrastructure: Postgres, memory, bcrypt, JWT"]
+    Endpoint --> Resolvers --> UseCases --> Ports
+    Adapters -. implements .-> Ports
   end
 
   Gateway -- "HTTPS JSON / GraphQL" --> Endpoint
 ```
+
+The folders and the dependency rule are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Features
 
@@ -41,9 +46,11 @@ flowchart LR
 ```bash
 npm install
 npm run dev       # http://localhost:3333/graphql
+npm run lint      # ESLint, including the architecture boundaries
 npm run typecheck # Strict TypeScript check
 npm test          # Vitest integration suite
 npm run build     # Compile to dist/
+npm start         # Run the compiled server
 ```
 
 ## Deployment (Vercel)
@@ -52,7 +59,7 @@ Configured via `vercel.json` (`/graphql` → `api/graphql.ts`, `/health` → `ap
 
 ## Storage
 
-Users and scores are stored in **Neon Postgres** when `DATABASE_URL` is set; without it the server falls back to the seeded in-memory store (rooms always live in memory). Tables are created on first use (`CREATE TABLE IF NOT EXISTS`, see `src/infrastructure/player-repository.ts`).
+Users and scores are stored in **Neon Postgres** when `DATABASE_URL` is set; without it the server falls back to the seeded in-memory store (rooms always live in memory). Tables are created on first use (`CREATE TABLE IF NOT EXISTS`, see `src/infrastructure/postgres/postgres-database.ts`).
 
 Environment variables (Vercel → Project → Settings → Environment Variables):
 
