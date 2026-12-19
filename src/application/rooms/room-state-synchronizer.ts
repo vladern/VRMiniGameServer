@@ -1,14 +1,8 @@
 import type { Clock } from '../../domain/ports/clock.port.js';
 import type { RoomRepository } from '../../domain/ports/room-repository.port.js';
-import { type MatchRoom, parseRoomRole, parseRoomStatus, syncRoom } from '../../domain/room/room.js';
-
-/** As sent by a client, so the role and the status still need checking. */
-export interface RoomState {
-  role: string;
-  stateJson: string;
-  score?: number | null;
-  status?: string | null;
-}
+import { parseRoomRole, parseRoomStatus, syncRoom } from '../../domain/room/room.js';
+import type { MatchRoom } from '../../domain/room/room.types.js';
+import type { RoomState } from './room-state.types.js';
 
 export class RoomStateSynchronizer {
   constructor(

@@ -1,8 +1,9 @@
 import { neon } from '@neondatabase/serverless';
-import type { PlayerStorage } from '../storage.js';
-import { PostgresDatabase, type SqlQuery } from './postgres-database.js';
+import type { PlayerStorage } from '../storage.types.js';
+import { PostgresDatabase } from './postgres-database.js';
 import { PostgresScoreRepository } from './postgres-score.repository.js';
 import { PostgresUserRepository } from './postgres-user.repository.js';
+import type { SqlQuery } from './sql.types.js';
 
 export function createPostgresStorage(sql: SqlQuery): PlayerStorage {
   const db = new PostgresDatabase(sql);

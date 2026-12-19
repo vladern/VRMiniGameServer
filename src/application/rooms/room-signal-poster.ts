@@ -1,6 +1,7 @@
 import type { Clock } from '../../domain/ports/clock.port.js';
 import type { RoomRepository } from '../../domain/ports/room-repository.port.js';
-import { type MatchRoom, parseRoomRole, signalRoom } from '../../domain/room/room.js';
+import { parseRoomRole, signalRoom } from '../../domain/room/room.js';
+import type { MatchRoom } from '../../domain/room/room.types.js';
 
 export class RoomSignalPoster {
   constructor(

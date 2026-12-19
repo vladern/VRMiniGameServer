@@ -1,15 +1,9 @@
-import { UnknownGameError } from '../../domain/catalog/game.js';
+import { UnknownGameError } from '../../domain/catalog/unknown-game.error.js';
 import type { GameCatalog } from '../../domain/ports/game-catalog.port.js';
 import type { ScoreRepository } from '../../domain/ports/score-repository.port.js';
 import type { SessionTokens } from '../../domain/ports/session-tokens.port.js';
-import type { ScoreEntry } from '../../domain/score/score.js';
-
-export interface ScoreSubmission {
-  gameId: string;
-  playerName: string;
-  score: number;
-  level?: number | null;
-}
+import type { ScoreEntry } from '../../domain/score/score.types.js';
+import type { ScoreSubmission } from './score-submission.types.js';
 
 export class ScoreSubmitter {
   constructor(

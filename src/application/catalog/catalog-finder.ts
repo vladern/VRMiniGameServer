@@ -1,4 +1,4 @@
-import type { Category, Game } from '../../domain/catalog/game.js';
+import type { Category, Game } from '../../domain/catalog/game.types.js';
 import type { GameCatalog } from '../../domain/ports/game-catalog.port.js';
 
 export class CatalogFinder {

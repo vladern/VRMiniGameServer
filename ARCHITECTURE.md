@@ -36,6 +36,8 @@ infrastructure -> application -> domain
 
 ## Conventions
 
+- One thing per file: types in `*.types.ts`, constants that others use in `*.constants.ts`, errors in `*.errors.ts`,
+  and functions apart from classes. A port keeps its own types. `npm run lint` checks it.
 - A broken business rule throws a `DomainError`, whose message reaches the player. Yoga hides any other error.
 - Room changes are pure functions in `domain/room/room.ts`. `RoomRepository.update` applies them in one atomic step.
 - Rooms live in memory, so each server process has its own. Moving them to a shared store means writing another

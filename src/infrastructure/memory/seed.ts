@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
-import type { User } from '../../domain/player/player.js';
-import type { ScoreEntry } from '../../domain/score/score.js';
+import type { User } from '../../domain/player/player.types.js';
+import type { ScoreEntry } from '../../domain/score/score.types.js';
 
 /** Demo account, only used without a database. */
 export function seedUsers(): User[] {

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { ScoreRepository } from '../../domain/ports/score-repository.port.js';
-import { type NewScore, type ScoreEntry, clampLeaderboardLimit, normalizeScore } from '../../domain/score/score.js';
+import { clampLeaderboardLimit, normalizeScore } from '../../domain/score/score.js';
+import type { NewScore, ScoreEntry } from '../../domain/score/score.types.js';
 
 export class InMemoryScoreRepository implements ScoreRepository {
   constructor(private readonly scores: ScoreEntry[] = []) {}

@@ -1,4 +1,4 @@
-import type { Category, Game } from '../catalog/game.js';
+import type { Category, Game } from '../catalog/game.types.js';
 
 export interface GameCatalog {
   listGames(): Promise<Game[]>;

@@ -1,4 +1,4 @@
-import type { NewScore, ScoreEntry } from '../score/score.js';
+import type { NewScore, ScoreEntry } from '../score/score.types.js';
 
 export interface ScoreRepository {
   /** Best first: by score, then by level. */

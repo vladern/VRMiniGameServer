@@ -1,4 +1,6 @@
-import { InvalidCredentialsError, type PlayerSession, toPublicUser } from '../../domain/player/player.js';
+import { InvalidCredentialsError } from '../../domain/player/player.errors.js';
+import { toPublicUser } from '../../domain/player/player.js';
+import type { PlayerSession } from '../../domain/player/player.types.js';
 import type { PasswordHasher } from '../../domain/ports/password-hasher.port.js';
 import type { SessionTokens } from '../../domain/ports/session-tokens.port.js';
 import type { UserRepository } from '../../domain/ports/user-repository.port.js';

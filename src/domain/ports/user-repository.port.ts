@@ -1,4 +1,4 @@
-import type { User } from '../player/player.js';
+import type { User } from '../player/player.types.js';
 
 export interface NewUser {
   username: string;

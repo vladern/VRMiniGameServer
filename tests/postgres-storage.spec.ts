@@ -1,10 +1,10 @@
 import { PGlite } from '@electric-sql/pglite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createArcade, createPlayerStorage } from '../src/composition-root.js';
-import { UsernameTakenError } from '../src/domain/player/player.js';
+import { UsernameTakenError } from '../src/domain/player/player.errors.js';
 import { buildYogaServer } from '../src/infrastructure/graphql/yoga.js';
 import { createPostgresStorage } from '../src/infrastructure/postgres/postgres-storage.js';
-import type { PlayerStorage } from '../src/infrastructure/storage.js';
+import type { PlayerStorage } from '../src/infrastructure/storage.types.js';
 
 function pgliteStorage(): PlayerStorage {
   const db = new PGlite();

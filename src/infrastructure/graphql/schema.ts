@@ -1,41 +1,11 @@
 import { createGraphQLError, createSchema } from 'graphql-yoga';
-import type { CatalogFinder } from '../../application/catalog/catalog-finder.js';
-import type { HealthChecker } from '../../application/health/health-checker.js';
-import type { LeaderboardFinder } from '../../application/scores/leaderboard-finder.js';
-import type { PlayerAuthenticator } from '../../application/auth/player-authenticator.js';
-import type { PlayerRegistrar, Registration } from '../../application/auth/player-registrar.js';
-import type { RoomCloser } from '../../application/rooms/room-closer.js';
-import type { RoomCreator } from '../../application/rooms/room-creator.js';
-import type { RoomFinder } from '../../application/rooms/room-finder.js';
-import type { RoomJoiner } from '../../application/rooms/room-joiner.js';
-import type { RoomScoreUpdater } from '../../application/rooms/room-score-updater.js';
-import type { RoomSignalPoster } from '../../application/rooms/room-signal-poster.js';
-import type { RoomState, RoomStateSynchronizer } from '../../application/rooms/room-state-synchronizer.js';
-import type { ScoreSubmission, ScoreSubmitter } from '../../application/scores/score-submitter.js';
+import type { Registration } from '../../application/auth/registration.types.js';
+import type { RoomState } from '../../application/rooms/room-state.types.js';
+import type { ScoreSubmission } from '../../application/scores/score-submission.types.js';
 import { DomainError } from '../../domain/domain.error.js';
+import type { ArcadeUseCases } from './arcade-use-cases.types.js';
+import { readBearerToken } from './bearer-token.js';
 import { typeDefs } from './type-defs.js';
-
-/** The use cases this API exposes. */
-export interface ArcadeUseCases {
-  healthChecker: HealthChecker;
-  catalogFinder: CatalogFinder;
-  playerRegistrar: PlayerRegistrar;
-  playerAuthenticator: PlayerAuthenticator;
-  leaderboardFinder: LeaderboardFinder;
-  scoreSubmitter: ScoreSubmitter;
-  roomCreator: RoomCreator;
-  roomFinder: RoomFinder;
-  roomJoiner: RoomJoiner;
-  roomScoreUpdater: RoomScoreUpdater;
-  roomStateSynchronizer: RoomStateSynchronizer;
-  roomSignalPoster: RoomSignalPoster;
-  roomCloser: RoomCloser;
-}
-
-export function readBearerToken(request?: Request): string | null {
-  const header = request?.headers.get('authorization') ?? '';
-  return (header.startsWith('Bearer ') && header.slice(7).trim()) || null;
-}
 
 /** Shows broken rules to the client. Yoga hides any other error, so internals don't leak. */
 async function expose<T>(run: () => Promise<T>): Promise<T> {

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
-import { UsernameTakenError, type User } from '../../domain/player/player.js';
+import { UsernameTakenError } from '../../domain/player/player.errors.js';
+import type { User } from '../../domain/player/player.types.js';
 import type { NewUser, UserRepository } from '../../domain/ports/user-repository.port.js';
 
 export class InMemoryUserRepository implements UserRepository {

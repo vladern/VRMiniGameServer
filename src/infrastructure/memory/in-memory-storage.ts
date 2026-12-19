@@ -1,4 +1,4 @@
-import type { PlayerStorage } from '../storage.js';
+import type { PlayerStorage } from '../storage.types.js';
 import { InMemoryScoreRepository } from './in-memory-score.repository.js';
 import { InMemoryUserRepository } from './in-memory-user.repository.js';
 import { seedScores, seedUsers } from './seed.js';

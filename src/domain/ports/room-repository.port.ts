@@ -1,4 +1,4 @@
-import type { MatchRoom } from '../room/room.js';
+import type { MatchRoom } from '../room/room.types.js';
 
 /** Stale rooms count as missing. Codes are matched with `matchesRoomCode`. */
 export interface RoomRepository {

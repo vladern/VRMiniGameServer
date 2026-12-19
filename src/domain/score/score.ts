@@ -1,27 +1,4 @@
-export interface ScoreEntry {
-  id: string;
-  gameId: string;
-  playerName: string;
-  score: number;
-  level: number;
-  createdAt: string;
-}
-
-export interface NewScore {
-  gameId: string;
-  playerName: string;
-  score: number;
-  level?: number;
-  userId?: string;
-}
-
-export interface NormalizedScore {
-  gameId: string;
-  playerName: string;
-  score: number;
-  level: number;
-  userId: string | null;
-}
+import type { NewScore, NormalizedScore } from './score.types.js';
 
 export function clampLeaderboardLimit(limit = 10): number {
   return Math.max(1, Math.min(Math.floor(limit), 50));

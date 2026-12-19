@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createArcade } from '../src/composition-root.js';
-import { MATCH_ROOM_TTL_MS, WAITING_ROOM_TTL_MS, isRoomStale } from '../src/domain/room/room.js';
+import { MATCH_ROOM_TTL_MS, WAITING_ROOM_TTL_MS } from '../src/domain/room/room.constants.js';
+import { isRoomStale } from '../src/domain/room/room.js';
 import { createInMemoryStorage } from '../src/infrastructure/memory/in-memory-storage.js';
 
 const START = Date.parse('2026-01-01T12:00:00.000Z');

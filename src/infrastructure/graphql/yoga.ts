@@ -1,5 +1,6 @@
 import { createYoga } from 'graphql-yoga';
-import { type ArcadeUseCases, createExecutableSchema } from './schema.js';
+import type { ArcadeUseCases } from './arcade-use-cases.types.js';
+import { createExecutableSchema } from './schema.js';
 
 export function buildYogaServer(arcade: ArcadeUseCases) {
   return createYoga({

@@ -1,19 +1,11 @@
 import crypto from 'node:crypto';
-import { UsernameTakenError, type User } from '../../domain/player/player.js';
+import { UsernameTakenError } from '../../domain/player/player.errors.js';
+import type { User } from '../../domain/player/player.types.js';
 import type { NewUser, UserRepository } from '../../domain/ports/user-repository.port.js';
-import { type PostgresDatabase, toIso } from './postgres-database.js';
+import type { PostgresDatabase } from './postgres-database.js';
+import { toUser } from './to-user.js';
 
 const PG_UNIQUE_VIOLATION = '23505';
-
-function toUser(row: Record<string, unknown>): User {
-  return {
-    id: String(row.id),
-    username: String(row.username),
-    email: row.email == null ? undefined : String(row.email),
-    passwordHash: String(row.password_hash),
-    createdAt: toIso(row.created_at),
-  };
-}
 
 export class PostgresUserRepository implements UserRepository {
   constructor(private readonly db: PostgresDatabase) {}

@@ -1,52 +1,6 @@
-import { DomainError } from '../domain.error.js';
-
-export type RoomStatus = 'WAITING' | 'PLAYING' | 'FINISHED';
-export type RoomRole = 'host' | 'guest';
-
-export interface MatchRoom {
-  id: string;
-  gameId: string;
-  hostName: string;
-  guestName: string | null;
-  status: RoomStatus;
-  hostScore: number;
-  guestScore: number;
-  hostState: string | null;
-  guestState: string | null;
-  hostSignal: string | null;
-  guestSignal: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export class RoomNotFoundError extends DomainError {
-  constructor(roomId: string) {
-    super(`Room not found: ${roomId}`);
-  }
-}
-
-export class RoomFinishedError extends DomainError {
-  constructor(roomId: string) {
-    super(`Room ${roomId} is already finished`);
-  }
-}
-
-export class RoomFullError extends DomainError {
-  constructor(roomId: string) {
-    super(`Room ${roomId} is already full`);
-  }
-}
-
-export class InvalidRoomRoleError extends DomainError {
-  constructor() {
-    super('Role must be "host" or "guest".');
-  }
-}
-
-/** A host waiting longer than this has most likely left without closing the room. */
-export const WAITING_ROOM_TTL_MS = 10 * 60 * 1000;
-/** Matches sync their state while they run, so a silent one is over. */
-export const MATCH_ROOM_TTL_MS = 30 * 60 * 1000;
+import { MATCH_ROOM_TTL_MS, WAITING_ROOM_TTL_MS } from './room.constants.js';
+import { InvalidRoomRoleError, RoomFinishedError, RoomFullError } from './room.errors.js';
+import type { MatchRoom, RoomRole, RoomStatus, RoomSync } from './room.types.js';
 
 export function isRoomStale(
   room: Pick<MatchRoom, 'status' | 'createdAt'> & { updatedAt?: string },
@@ -112,13 +66,6 @@ export function scoreRoom(room: MatchRoom, playerName: string, score: number, no
     [isHost ? 'hostScore' : 'guestScore']: cleanScore(score),
     updatedAt: now.toISOString(),
   };
-}
-
-export interface RoomSync {
-  role: RoomRole;
-  stateJson: string;
-  score?: number | null;
-  status?: RoomStatus;
 }
 
 export function syncRoom(room: MatchRoom, sync: RoomSync, now: Date): MatchRoom {

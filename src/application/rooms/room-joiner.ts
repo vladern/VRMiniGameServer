@@ -1,6 +1,7 @@
 import type { Clock } from '../../domain/ports/clock.port.js';
 import type { RoomRepository } from '../../domain/ports/room-repository.port.js';
-import { type MatchRoom, joinRoom } from '../../domain/room/room.js';
+import { joinRoom } from '../../domain/room/room.js';
+import type { MatchRoom } from '../../domain/room/room.types.js';
 
 export class RoomJoiner {
   constructor(

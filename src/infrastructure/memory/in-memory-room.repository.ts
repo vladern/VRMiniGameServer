@@ -1,6 +1,8 @@
 import type { Clock } from '../../domain/ports/clock.port.js';
 import type { RoomRepository } from '../../domain/ports/room-repository.port.js';
-import { type MatchRoom, RoomNotFoundError, isRoomStale, matchesRoomCode } from '../../domain/room/room.js';
+import { RoomNotFoundError } from '../../domain/room/room.errors.js';
+import { isRoomStale, matchesRoomCode } from '../../domain/room/room.js';
+import type { MatchRoom } from '../../domain/room/room.types.js';
 
 /** Rooms live in this process only. `update` has no `await`, which is what makes it atomic. */
 export class InMemoryRoomRepository implements RoomRepository {

@@ -17,7 +17,7 @@ import { StaticGameCatalog } from './infrastructure/memory/static-game-catalog.j
 import { createNeonStorage } from './infrastructure/postgres/postgres-storage.js';
 import { BcryptPasswordHasher } from './infrastructure/security/bcrypt-password-hasher.js';
 import { JwtSessionTokens } from './infrastructure/security/jwt-session-tokens.js';
-import type { PlayerStorage } from './infrastructure/storage.js';
+import type { PlayerStorage } from './infrastructure/storage.types.js';
 import { randomRoomCodes } from './infrastructure/system/random-room-codes.js';
 import { systemClock } from './infrastructure/system/system-clock.js';
 

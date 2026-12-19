@@ -1,13 +1,7 @@
 import type { Clock } from '../../domain/ports/clock.port.js';
+import type { HealthStatus } from './health.types.js';
 
 export const SERVER_VERSION = '2.0.0';
-
-export interface HealthStatus {
-  status: string;
-  version: string;
-  uptimeSeconds: number;
-  storageMode: string;
-}
 
 export class HealthChecker {
   private readonly startedAt: number;

@@ -1,18 +1,9 @@
 import crypto from 'node:crypto';
 import type { ScoreRepository } from '../../domain/ports/score-repository.port.js';
-import { type NewScore, type ScoreEntry, clampLeaderboardLimit, normalizeScore } from '../../domain/score/score.js';
-import { type PostgresDatabase, toIso } from './postgres-database.js';
-
-function toScore(row: Record<string, unknown>): ScoreEntry {
-  return {
-    id: String(row.id),
-    gameId: String(row.game_id),
-    playerName: String(row.player_name),
-    score: Number(row.score),
-    level: Number(row.level),
-    createdAt: toIso(row.created_at),
-  };
-}
+import { clampLeaderboardLimit, normalizeScore } from '../../domain/score/score.js';
+import type { NewScore, ScoreEntry } from '../../domain/score/score.types.js';
+import type { PostgresDatabase } from './postgres-database.js';
+import { toScore } from './to-score.js';
 
 export class PostgresScoreRepository implements ScoreRepository {
   constructor(private readonly db: PostgresDatabase) {}

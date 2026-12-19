@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import type { PlayerIdentity } from '../../domain/player/player.js';
+import type { PlayerIdentity } from '../../domain/player/player.types.js';
 import type { SessionTokens } from '../../domain/ports/session-tokens.port.js';
 
 export class JwtSessionTokens implements SessionTokens {

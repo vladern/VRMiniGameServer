@@ -1,13 +1,10 @@
-import { MissingCredentialsError, UsernameTakenError, type PlayerSession, toPublicUser } from '../../domain/player/player.js';
+import { MissingCredentialsError, UsernameTakenError } from '../../domain/player/player.errors.js';
+import { toPublicUser } from '../../domain/player/player.js';
+import type { PlayerSession } from '../../domain/player/player.types.js';
 import type { PasswordHasher } from '../../domain/ports/password-hasher.port.js';
 import type { SessionTokens } from '../../domain/ports/session-tokens.port.js';
 import type { UserRepository } from '../../domain/ports/user-repository.port.js';
-
-export interface Registration {
-  username: string;
-  password: string;
-  email?: string | null;
-}
+import type { Registration } from './registration.types.js';
 
 export class PlayerRegistrar {
   constructor(

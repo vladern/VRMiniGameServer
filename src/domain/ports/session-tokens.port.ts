@@ -1,4 +1,4 @@
-import type { PlayerIdentity } from '../player/player.js';
+import type { PlayerIdentity } from '../player/player.types.js';
 
 export interface SessionTokens {
   issue(player: PlayerIdentity): string;

@@ -5,6 +5,16 @@ import tseslint from 'typescript-eslint';
 const layers = (...types) => ({ element: { type: types } });
 const allow = (from, ...to) => ({ from: { element: { type: from } }, allow: { to: layers(...to) } });
 
+const typeSelector = ['TSInterfaceDeclaration', 'TSTypeAliasDeclaration']
+  .map((type) => `Program > ${type}, Program > ExportNamedDeclaration > ${type}`)
+  .join(', ');
+const TYPES_APART = { selector: typeSelector, message: 'Put types in a .types.ts file, or in the port they belong to.' };
+const FUNCTIONS_APART = {
+  selector:
+    'Program:has(ClassDeclaration) > FunctionDeclaration, Program:has(ClassDeclaration) > ExportNamedDeclaration > FunctionDeclaration',
+  message: 'Put functions in their own file, not next to a class.',
+};
+
 export default tseslint.config(
   { ignores: ['dist/**', 'node_modules/**'] },
   {
@@ -53,5 +63,21 @@ export default tseslint.config(
       ],
       'no-restricted-globals': ['error', { name: 'process', message: 'Read the environment in the composition root.' }],
     },
+  },
+  {
+    files: ['src/**/*.ts'],
+    rules: {
+      'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
+      'no-restricted-syntax': ['error', FUNCTIONS_APART, TYPES_APART],
+    },
+  },
+  {
+    files: ['src/**/*.types.ts', 'src/**/*.port.ts'],
+    rules: { 'no-restricted-syntax': ['error', FUNCTIONS_APART] },
+  },
+  {
+    files: ['src/**/*.ts'],
+    ignores: ['src/**/*.errors.ts'],
+    rules: { 'max-classes-per-file': ['error', 1] },
   }
 );
