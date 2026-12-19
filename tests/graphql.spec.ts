@@ -36,7 +36,7 @@ describe('VR MiniGames GraphQL Server', () => {
     expect(result.errors).toBeUndefined();
     expect(result.data?.health).toMatchObject({ status: 'ok', version: '2.0.0' });
     const games = result.data?.games as Array<{ id: string; title: string }>;
-    expect(games.map((g) => g.id)).toEqual(['neon-tetris', 'cyber-pong', 'a-blast', 'volt-bow']);
+    expect(games.map((g) => g.id)).toEqual(['neon-tetris', 'cyber-pong', 'a-blast', 'pocket-ace', 'volt-bow']);
   });
 
   it('registers a new player with simple username/password, rejects duplicate usernames, and logs in', async () => {
@@ -121,6 +121,17 @@ describe('VR MiniGames GraphQL Server', () => {
     );
     const entries = board.data?.leaderboard as Array<{ playerName: string; score: number }>;
     expect(entries[0]).toMatchObject({ playerName: 'GrandMaster', score: 9999 });
+  });
+
+  it('keeps the two Pocket Ace boards apart', async () => {
+    const yoga = buildYogaServer(createArcade(createInMemoryStorage()));
+    const submit = 'mutation($input: SubmitScoreInput!) { submitScore(input: $input) { score } }';
+    for (const [gameId, score] of [['pocket-ace', 900], ['pocket-ace-arcade', 400]] as const) {
+      const saved = await runGraphQL(yoga, submit, { input: { gameId, playerName: 'Ace', score, level: 3 } });
+      expect(saved.errors).toBeUndefined();
+    }
+    const board = await runGraphQL(yoga, '{ leaderboard(gameId: "pocket-ace-arcade") { score } }');
+    expect(board.data?.leaderboard).toEqual([{ score: 400 }]);
   });
 
   it('lists a co-op run under both names, next to the solo ones', async () => {

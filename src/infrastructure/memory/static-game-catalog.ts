@@ -51,6 +51,16 @@ const GAMES: Game[] = [
     accentColor: '#ff9f1c',
   },
   {
+    id: 'pocket-ace',
+    slug: 'pocket-ace',
+    title: 'Pocket Ace',
+    description: 'VR bullet dodger—your hand flies a pocket-sized ship through three sectors and their bosses.',
+    category: 'WebXR Shooter',
+    players: 'Solo',
+    controls: 'Move your hand or the mouse to fly · Trigger, click or Space for the special attack',
+    accentColor: '#9b5de5',
+  },
+  {
     id: 'volt-bow',
     slug: 'volt-bow',
     title: 'Volt Bow',
@@ -62,6 +72,14 @@ const GAMES: Game[] = [
   },
 ];
 
+/** Score boards of a second mode of a game: they take scores but are not a game of the list. */
+const EXTRA_BOARDS: Game[] = GAMES.filter(({ id }) => id === 'pocket-ace').map((game) => ({
+  ...game,
+  id: 'pocket-ace-arcade',
+  slug: 'pocket-ace-arcade',
+  title: 'Pocket Ace Arcade',
+}));
+
 export class StaticGameCatalog implements GameCatalog {
   async listGames(): Promise<Game[]> {
     return [...GAMES];
@@ -72,6 +90,6 @@ export class StaticGameCatalog implements GameCatalog {
   }
 
   async findGame(idOrSlug: string): Promise<Game | undefined> {
-    return GAMES.find((game) => game.id === idOrSlug || game.slug === idOrSlug);
+    return [...GAMES, ...EXTRA_BOARDS].find((game) => game.id === idOrSlug || game.slug === idOrSlug);
   }
 }
