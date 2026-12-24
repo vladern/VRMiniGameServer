@@ -20,6 +20,7 @@ export class ScoreSubmitter {
     return this.scores.add({
       gameId: game.id,
       playerName: player?.username ?? submission.playerName,
+      partnerName: submission.partnerName ?? undefined,
       userId: player?.id,
       score: submission.score,
       level: submission.level ?? undefined,

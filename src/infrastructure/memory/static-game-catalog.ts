@@ -50,6 +50,16 @@ const GAMES: Game[] = [
     controls: 'Mouse Aim + Click · WASD dodge · Dual VR Triggers',
     accentColor: '#ff9f1c',
   },
+  {
+    id: 'volt-bow',
+    slug: 'volt-bow',
+    title: 'Volt Bow',
+    description: 'WebXR archery defense—hold the gate of the ruins against waves of machines.',
+    category: 'WebXR Shooter',
+    players: '1P · 2P Online Co-op',
+    controls: 'Two VR controllers · Mouse: hold, aim and let go',
+    accentColor: '#ffb43a',
+  },
 ];
 
 export class StaticGameCatalog implements GameCatalog {

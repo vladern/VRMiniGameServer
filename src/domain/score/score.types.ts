@@ -10,6 +10,8 @@ export interface ScoreEntry {
 export interface NewScore {
   gameId: string;
   playerName: string;
+  /** Second player of a co-op run. */
+  partnerName?: string;
   score: number;
   level?: number;
   userId?: string;

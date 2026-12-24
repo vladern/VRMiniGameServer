@@ -75,6 +75,7 @@ export const typeDefs = /* GraphQL */ `
     playerName: String!
     score: Int!
     level: Int
+    partnerName: String
   }
 
   type Query {
