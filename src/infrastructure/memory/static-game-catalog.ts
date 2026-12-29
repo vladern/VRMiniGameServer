@@ -17,6 +17,11 @@ const CATEGORIES: Category[] = [
     name: 'WebXR Shooter',
     description: 'Fast-paced 3D wave shooters built for VR blasters and desktop aim.',
   },
+  {
+    id: 'cat-cinema',
+    name: 'WebXR Cinema',
+    description: 'Your own videos in 3D, alone or with friends.',
+  },
 ];
 
 const GAMES: Game[] = [
@@ -69,6 +74,16 @@ const GAMES: Game[] = [
     players: '1P · 2P Online Co-op',
     controls: 'Two VR controllers · Mouse: hold, aim and let go',
     accentColor: '#ffb43a',
+  },
+  {
+    id: 'relieve',
+    slug: 'relieve',
+    title: 'Relieve',
+    description: 'A cinema for your headset that turns your 2D videos into 3D, alone or with friends.',
+    category: 'WebXR Cinema',
+    players: '1-4 Together',
+    controls: 'Trigger or pinch: show the controls · Stick: jump 10 seconds',
+    accentColor: '#9b5de5',
   },
 ];
 

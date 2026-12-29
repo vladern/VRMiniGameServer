@@ -36,7 +36,7 @@ describe('VR MiniGames GraphQL Server', () => {
     expect(result.errors).toBeUndefined();
     expect(result.data?.health).toMatchObject({ status: 'ok', version: '2.0.0' });
     const games = result.data?.games as Array<{ id: string; title: string }>;
-    expect(games.map((g) => g.id)).toEqual(['neon-tetris', 'cyber-pong', 'a-blast', 'pocket-ace', 'volt-bow']);
+    expect(games.map((g) => g.id)).toEqual(['neon-tetris', 'cyber-pong', 'a-blast', 'pocket-ace', 'volt-bow', 'relieve']);
   });
 
   it('registers a new player with simple username/password, rejects duplicate usernames, and logs in', async () => {
