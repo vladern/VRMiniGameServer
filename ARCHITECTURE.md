@@ -15,6 +15,7 @@ src/
     graphql/          Schema, resolvers and Yoga server (driving adapter)
     memory/           Game catalog, rooms and the seeded storage used without a database
     postgres/         Players and scores on Neon
+    reports/          Performance reports sent by a headset, kept as files (local server only)
     security/         bcrypt and JWT
     system/           Clock and room codes
 tests/                Through the GraphQL API and the use cases
