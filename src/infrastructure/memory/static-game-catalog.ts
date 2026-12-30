@@ -48,7 +48,7 @@ const GAMES: Game[] = [
   {
     id: 'a-blast',
     slug: 'a-blast',
-    title: 'A-Blast',
+    title: 'Volt Akimbo',
     description: '3D WebXR wave shooter—dual-wield blasters and dodge incoming drone fire.',
     category: 'WebXR Shooter',
     players: '1P Arcade · WebXR Dual Blasters',
