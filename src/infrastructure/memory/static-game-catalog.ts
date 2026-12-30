@@ -78,7 +78,7 @@ const GAMES: Game[] = [
   {
     id: 'relieve',
     slug: 'relieve',
-    title: 'Relieve',
+    title: 'Volt Cinema',
     description: 'A cinema for your headset that turns your 2D videos into 3D, alone or with friends.',
     category: 'WebXR Cinema',
     players: '1-4 Together',
